@@ -1,11 +1,8 @@
 {
   "name": "lock-in",
   "version": "1.0.0",
-  "description": "",
+  "description": "Lock-In: a calm focus timer for uni study",
   "main": "src/main/main.js",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
@@ -13,7 +10,7 @@
     "e2e": "electron tests/e2e/smoke-main.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Naqib",
   "license": "ISC",
   "type": "module",
   "productName": "Lock-In",
@@ -29,5 +26,23 @@
     "electron@45.5.0": true,
     "get-windows@10.0.0": true,
     "electron-winstaller@5.4.0": true
-  }
+  },
+  "build": {
+    "appId": "com.naqib.lockin",
+    "productName": "Lock-In",
+    "files": [
+      "src/**",
+      "package.json",
+      "!tests/**"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "npmRebuild": false
+  },
+  "private": "true"
 }
