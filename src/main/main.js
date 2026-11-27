@@ -40,7 +40,7 @@ let quitting = false;
 const files = {};
 const icons = {};
 
-async function getActiveWindow() {
+async function realActiveWindow() {
   const { activeWindow } = await import('get-windows');
   return activeWindow();
 }
@@ -93,7 +93,7 @@ async function getStats() {
 
 function createMain() {
   mainWin = new BrowserWindow({
-    width: 420, height: 620, minWidth: 380, minHeight: 560,
+    width: 420, height: 720, minWidth: 380, minHeight: 600,
     title: 'Lock-In', backgroundColor: '#F4F2EE', autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   });
@@ -171,7 +171,7 @@ if (!app.requestSingleInstanceLock()) {
     session = createSession({
       settings,
       now: () => Date.now(),
-      getActiveWindow,
+      getActiveWindow: globalThis.__lockinTestHooks?.getActiveWindow ?? realActiveWindow,
       onEvent,
       saveRound: (r) => appendRound(files.history, r),
     });

@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); -webkit-app-region: drag; }
+.mini {
+  height: 100%; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  border-left: 5px solid var(--accent); background: var(--accent-soft); cursor: pointer;
+}
+body.distracted .mini { border-left-color: var(--warn); background: var(--warn-soft); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+body.distracted .dot { background: var(--warn); }
+.t { font-size: 30px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.s { font-size: 12px; color: var(--muted); }
+.t { -webkit-app-region: no-drag; cursor: pointer; }

@@ -1,0 +1,32 @@
+/* Calm study palette: soft blue for focus, sage for breaks, muted coral for warnings.
+   No pure white or pure black, to keep glare low. */
+:root {
+  --focus: #6B8FB3;
+  --break: #8FAE9A;
+  --warn: #D98E7A;
+  --bg: #F4F2EE;
+  --surface: #EAE7E1;
+  --line: #D9D5CD;
+  --text: #2E3440;
+  --muted: #6B7280;
+  --accent: var(--focus);
+  --accent-soft: rgba(107, 143, 179, 0.14);
+  --warn-soft: rgba(217, 142, 122, 0.16);
+  --radius: 14px;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #2B3138;
+  --surface: #343B44;
+  --line: #424A55;
+  --text: #E6E8EB;
+  --muted: #A3ABB5;
+  color-scheme: dark;
+}
+
+body[data-phase="short"], body[data-phase="long"] {
+  --accent: var(--break);
+  --accent-soft: rgba(143, 174, 154, 0.18);
+}

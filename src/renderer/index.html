@@ -1,1 +1,106 @@
-<!DOCTYPE html><title>Lock-In</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Lock-In</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-phase="idle">
+  <nav role="tablist">
+    <button role="tab" data-tab="focus" aria-selected="true">Focus</button>
+    <button role="tab" data-tab="stats" aria-selected="false">Stats</button>
+    <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+  </nav>
+
+  <main>
+    <section id="focus">
+      <div class="row">
+        <select id="subject" aria-label="Subject"></select>
+      </div>
+      <div class="row">
+        <div class="segmented" id="mode">
+          <button type="button" data-mode="pomodoro" aria-pressed="true">Pomodoro 25/5</button>
+          <button type="button" data-mode="deep" aria-pressed="false">Deep 50/10</button>
+        </div>
+      </div>
+
+      <div class="banner" id="banner" hidden></div>
+
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="54" fill="none" stroke-width="5"></circle>
+          <circle class="progress" id="progress" cx="60" cy="60" r="54" fill="none" stroke-width="5" stroke-linecap="round"></circle>
+        </svg>
+        <div class="center">
+          <div class="phase-label" id="phaseLabel">Ready</div>
+          <div class="time" id="time">25:00</div>
+          <div class="round-label" id="roundLabel">Round 1 of 4</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="mainBtn">Start</button>
+        <button class="btn" id="skipBtn" hidden>Skip</button>
+        <button class="btn" id="resetBtn" hidden>Reset</button>
+      </div>
+
+      <div class="tip" id="tip" hidden>
+        <div class="kicker">Break idea — totally optional</div>
+        <p id="tipText"></p>
+        <button class="link" id="anotherTip">Another tip</button>
+      </div>
+
+      <button class="link mini-toggle" id="miniBtn">Show mini timer</button>
+    </section>
+
+    <section id="stats" hidden>
+      <div class="cards">
+        <div class="card"><div class="num" id="todayTotal">0</div><div class="lbl">minutes today</div></div>
+        <div class="card"><div class="num" id="streak">0</div><div class="lbl">day streak</div></div>
+      </div>
+      <h2>This week</h2>
+      <div class="bars" id="weekBars"></div>
+    </section>
+
+    <section id="settings" hidden>
+      <form id="settingsForm">
+        <fieldset>
+          <legend>Pomodoro (minutes)</legend>
+          <div class="grid4">
+            <label>Focus<input type="number" min="1" max="180" name="pomodoro.focusMin"></label>
+            <label>Short<input type="number" min="1" max="60" name="pomodoro.shortMin"></label>
+            <label>Long<input type="number" min="1" max="90" name="pomodoro.longMin"></label>
+            <label>Rounds<input type="number" min="1" max="12" name="pomodoro.roundsBeforeLong"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Deep (minutes)</legend>
+          <div class="grid4">
+            <label>Focus<input type="number" min="1" max="180" name="deep.focusMin"></label>
+            <label>Short<input type="number" min="1" max="60" name="deep.shortMin"></label>
+            <label>Long<input type="number" min="1" max="90" name="deep.longMin"></label>
+            <label>Rounds<input type="number" min="1" max="12" name="deep.roundsBeforeLong"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Distractions</legend>
+          <label>Apps (comma separated)<input type="text" name="apps"></label>
+          <label>Words in window titles (comma separated)<input type="text" name="titleKeywords"></label>
+        </fieldset>
+        <fieldset>
+          <legend>General</legend>
+          <label>Class folder<input type="text" name="classDir"></label>
+          <label class="check"><input type="checkbox" name="dark"> Dark theme</label>
+          <label class="check"><input type="checkbox" name="soundOn"> Sound when a phase ends</label>
+        </fieldset>
+        <button class="btn primary" type="submit">Save</button>
+        <div class="saved" id="savedMsg"></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

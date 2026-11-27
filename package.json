@@ -9,7 +9,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "electron tests/e2e/smoke-main.js"
   },
   "keywords": [],
   "author": "",

@@ -2,3 +2,4 @@ node_modules/
 dist/
 out/
 .superpowers/
+tests/e2e/out/
