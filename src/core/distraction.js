@@ -29,7 +29,9 @@ export function createTracker() {
 
 export function observe(tracker, label, nowMs) {
   let totalMs = tracker.totalMs;
-  if (label && tracker.current && tracker.lastAt !== null) {
+  // Count the interval if we were distracted at the previous check:
+  // the user was away until we noticed they came back.
+  if (tracker.current && tracker.lastAt !== null) {
     totalMs += nowMs - tracker.lastAt;
   }
   const newEpisode = Boolean(label) && !tracker.current;
