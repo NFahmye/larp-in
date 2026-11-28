@@ -17,6 +17,13 @@ contextBridge.exposeInMainWorld('lockin', {
   setMode: call('setMode'),
   toggleMini: call('toggleMini'),
   showMain: call('showMain'),
+  getToday: call('getToday'),
+  setCovered: call('setCovered'),
+  renameItem: call('renameItem'),
+  openItem: call('openItem'),
+  saveEvent: call('saveEvent'),
+  deleteEvent: call('deleteEvent'),
+  startSubject: call('startSubject'),
   onEvent: (cb) => {
     const handler = (_e, msg) => cb(msg.type, msg.payload);
     ipcRenderer.on('lockin:event', handler);

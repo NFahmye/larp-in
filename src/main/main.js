@@ -8,6 +8,7 @@ import { loadHistory, appendRound } from '../core/history.js';
 import { focusMinutesBySubject, todayRange, weekRange, currentStreak } from '../core/stats.js';
 import { pickTip } from '../core/tips.js';
 import { createCooldown } from '../core/cooldown.js';
+import { createOrganiser } from './organiser.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const renderer = (f) => path.join(here, '..', 'renderer', f);
@@ -38,6 +39,7 @@ const fmt = (ms) => {
 
 let mainWin, miniWin, tray, session, settings;
 let quitting = false;
+let organiser;
 const files = {};
 const icons = {};
 const distractToast = createCooldown(60000); // at most one distraction toast per minute
@@ -138,6 +140,7 @@ function registerIpc() {
     settings = next;
     await saveSettings(files.settings, settings);
     session.applySettings(settings);
+    await organiser.rescan();
     return settings;
   });
   ipcMain.handle('lockin:getStats', () => getStats());
@@ -171,15 +174,25 @@ if (!app.requestSingleInstanceLock()) {
 
     for (const [k, v] of Object.entries(COLORS)) icons[k] = dotIcon(v);
 
+    organiser = createOrganiser({
+      dataDir: data,
+      historyFile: files.history,
+      getSettings: () => settings,
+      getSession: () => session,
+    });
+    organiser.rescan().catch(() => {});
+
     session = createSession({
       settings,
       now: () => Date.now(),
       getActiveWindow: globalThis.__lockinTestHooks?.getActiveWindow ?? realActiveWindow,
       onEvent,
       saveRound: (r) => appendRound(files.history, r),
+      getSubjectItems: (code) => organiser.getSubjectItems(code),
     });
 
     registerIpc();
+    organiser.registerIpc();
     createMain();
     createMini();
 
