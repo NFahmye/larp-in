@@ -33,10 +33,12 @@
     "files": [
       "src/**",
       "package.json",
+      "build/icon.png",
       "!tests/**"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,

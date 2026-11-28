@@ -12,6 +12,7 @@ import { createOrganiser } from './organiser.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const renderer = (f) => path.join(here, '..', 'renderer', f);
+const APP_ICON = path.join(here, '..', '..', 'build', 'icon.png');
 
 const COLORS = { focus: '#6B8FB3', break: '#8FAE9A', warn: '#D98E7A', idle: '#9AA3AD' };
 
@@ -99,7 +100,7 @@ async function getStats() {
 function createMain() {
   mainWin = new BrowserWindow({
     width: 420, height: 720, minWidth: 380, minHeight: 600,
-    title: 'Lock-In', backgroundColor: '#F4F2EE', autoHideMenuBar: true, show: false,
+    title: 'Lock-In', icon: APP_ICON, backgroundColor: '#F4F2EE', autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   });
   mainWin.loadFile(renderer('index.html'));
