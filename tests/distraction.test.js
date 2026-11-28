@@ -44,3 +44,10 @@ test('61s distracted is broken, 60s is not', () => {
   t = observe(t, 'Steam', 61000).tracker;
   expect(isBroken(t)).toBe(true);
 });
+
+test('gaps longer than maxGapMs are capped', () => {
+  let t = createTracker();
+  t = observe(t, 'YouTube', 0, 6000).tracker;
+  t = observe(t, 'YouTube', 600000, 6000).tracker;
+  expect(t.totalMs).toBe(6000);
+});

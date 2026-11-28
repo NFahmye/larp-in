@@ -17,20 +17,34 @@ export async function loadHistory(filePath) {
   } catch {
     // fall through to backup
   }
-  // Keep the damaged file so nothing is silently lost.
-  await rename(filePath, path.join(path.dirname(filePath), 'history.json.bak'));
+  // Keep the damaged file (timestamped, so older backups survive).
+  const bak = path.join(path.dirname(filePath), `history.json.${Date.now()}-${process.pid}-${++seq}.bak`);
+  try {
+    await rename(filePath, bak);
+  } catch {
+    // Locked by OneDrive/antivirus: leave it in place, start empty this time.
+  }
   return [];
 }
 
+let seq = 0;
+const queues = new Map();
+
 async function writeAtomic(filePath, data) {
   await mkdir(path.dirname(filePath), { recursive: true });
-  const tmp = filePath + '.tmp';
+  const tmp = `${filePath}.${process.pid}-${++seq}.tmp`;
   await writeFile(tmp, JSON.stringify(data, null, 2), 'utf8');
   await rename(tmp, filePath);
 }
 
-export async function appendRound(filePath, round) {
-  const rounds = await loadHistory(filePath);
-  rounds.push(round);
-  await writeAtomic(filePath, rounds);
+// Saves for one file run one at a time, so overlapping saves never lose a round.
+export function appendRound(filePath, round) {
+  const prev = queues.get(filePath) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(async () => {
+    const rounds = await loadHistory(filePath);
+    rounds.push(round);
+    await writeAtomic(filePath, rounds);
+  });
+  queues.set(filePath, next);
+  return next;
 }

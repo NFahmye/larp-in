@@ -7,6 +7,7 @@ import { listSubjects } from '../core/subjects.js';
 import { loadHistory, appendRound } from '../core/history.js';
 import { focusMinutesBySubject, todayRange, weekRange, currentStreak } from '../core/stats.js';
 import { pickTip } from '../core/tips.js';
+import { createCooldown } from '../core/cooldown.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const renderer = (f) => path.join(here, '..', 'renderer', f);
@@ -39,6 +40,7 @@ let mainWin, miniWin, tray, session, settings;
 let quitting = false;
 const files = {};
 const icons = {};
+const distractToast = createCooldown(60000); // at most one distraction toast per minute
 
 async function realActiveWindow() {
   const { activeWindow } = await import('get-windows');
@@ -71,9 +73,10 @@ function onEvent(type, payload) {
   if (type === 'tick') setTray(payload);
   if (type === 'distracted') {
     setTray(session.state());
-    notify('Lock-In', `You're in ${payload.label} — ${fmt(payload.remainingMs)} left on ${payload.subject}`);
+    if (distractToast.tryFire(Date.now())) notify('Lock-In', `You're in ${payload.label} — ${fmt(payload.remainingMs)} left on ${payload.subject}`);
   }
   if (type === 'focus-back') setTray(session.state());
+  if (type === 'interrupted') notify('Session stopped', 'Your laptop was asleep, so that round was stopped. Start again when you’re ready.');
   if (type === 'phase-end' && !payload.skipped) {
     if (payload.next === 'focus') notify('Break over', 'Ready for the next focus round.');
     else notify(payload.next === 'long' ? 'Long break' : 'Break time', 'Stand up and look away from the screen.');

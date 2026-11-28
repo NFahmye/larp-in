@@ -118,3 +118,74 @@ test('pause stops the clock', async () => {
   expect(saved).toHaveLength(0);
   s.stop();
 });
+
+test('long sleep does not record phantom rounds', async () => {
+  const s = make();
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(30000);
+  s.stop();
+  // simulate lid closed for 2 hours: clock jumps, no timers ran
+  vi.setSystemTime(Date.now() + 2 * 60 * MIN);
+  const s2 = s; // same session object; restart its loop by calling tick via a new interval
+  await s2._tickForTest();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved.filter((r) => r.completed)).toHaveLength(0);
+  expect(saved).toHaveLength(1);
+  expect(saved[0].completed).toBe(false);
+  expect(s.state().phase).toBe('idle');
+  expect(ofType('phase-end')).toHaveLength(0);
+  expect(ofType('interrupted')).toHaveLength(1);
+});
+
+test('round ending on time while awake still records normally', async () => {
+  const s = make();
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(2 * MIN + 2000);
+  expect(saved.filter((r) => r.completed)).toHaveLength(1);
+  expect(ofType('interrupted')).toHaveLength(0);
+  s.stop();
+});
+
+test('double skip records once and only skips focus', async () => {
+  const s = make();
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(30000);
+  const a = s.skip();
+  const b = s.skip();
+  await Promise.all([a, b]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved).toHaveLength(1);
+  // second click skipped the break -> focus again, but only one focus record
+  expect(saved[0].completed).toBe(false);
+});
+
+test('skip while save is pending does not double-record via tick', async () => {
+  let release;
+  const slow = new Promise((r) => { release = r; });
+  const s = make({ saveRound: async (r) => { await slow; saved.push(r); } });
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(2 * MIN - 500);
+  const p = s.skip();
+  await vi.advanceTimersByTimeAsync(3000);
+  release();
+  await p;
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved).toHaveLength(1);
+  s.stop();
+});
+
+test('pause while distracted does not count paused time', async () => {
+  const s = make({ settings: { ...DEFAULT_SETTINGS, modes: { ...DEFAULT_SETTINGS.modes, pomodoro: { focusMin: 30, shortMin: 1, longMin: 3, roundsBeforeLong: 4 } } } });
+  s.start('MTCF114');
+  win = { title: 'YouTube - Chrome', owner: { name: 'Google Chrome' } };
+  await vi.advanceTimersByTimeAsync(6000);
+  s.pause();
+  await vi.advanceTimersByTimeAsync(10 * MIN);
+  s.resume();
+  await vi.advanceTimersByTimeAsync(3000);
+  await s.reset();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saved[0].distractedMs).toBeLessThan(20000);
+  expect(saved[0].broken).toBe(false);
+  s.stop();
+});

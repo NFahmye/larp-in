@@ -90,7 +90,7 @@ function render(state) {
   $('tip').hidden = !onBreak;
   if (onBreak && prevPhase !== state.phase) showTip(state.phase);
 
-  if (!state.distractedLabel || state.phase !== 'focus') $('banner').hidden = true;
+  if ($('banner').dataset.kind === 'distracted' && (!state.distractedLabel || state.phase !== 'focus')) $('banner').hidden = true;
   renderModeButtons(state);
 }
 
@@ -118,6 +118,7 @@ api.onEvent((type, payload) => {
   if (type === 'tick') render(payload);
   if (type === 'distracted') {
     const b = $('banner');
+    b.dataset.kind = 'distracted';
     b.innerHTML = '';
     const strong = document.createElement('strong');
     strong.textContent = `You're in ${payload.label}.`;
@@ -125,6 +126,13 @@ api.onEvent((type, payload) => {
     b.hidden = false;
   }
   if (type === 'focus-back') $('banner').hidden = true;
+  if (type === 'interrupted') {
+    const b = $('banner');
+    b.dataset.kind = 'interrupted';
+    b.textContent = "Your laptop was asleep, so that round was stopped. Start again when you're ready.";
+    b.hidden = false;
+    setTimeout(() => { if (lastState?.phase === 'idle') b.hidden = true; }, 15000);
+  }
   if (type === 'phase-end' && !payload.skipped) chime();
   if (type === 'round-saved' && !$('stats').hidden) renderStats();
 });

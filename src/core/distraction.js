@@ -27,12 +27,13 @@ export function createTracker() {
   return { current: null, lastAt: null, totalMs: 0 };
 }
 
-export function observe(tracker, label, nowMs) {
+// maxGapMs caps one interval, so a pause or sleep between checks isn't counted.
+export function observe(tracker, label, nowMs, maxGapMs = Infinity) {
   let totalMs = tracker.totalMs;
   // Count the interval if we were distracted at the previous check:
   // the user was away until we noticed they came back.
   if (tracker.current && tracker.lastAt !== null) {
-    totalMs += nowMs - tracker.lastAt;
+    totalMs += Math.min(maxGapMs, Math.max(0, nowMs - tracker.lastAt));
   }
   const newEpisode = Boolean(label) && !tracker.current;
   return {

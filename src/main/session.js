@@ -5,6 +5,9 @@ import { matchDistraction, createTracker, observe, isBroken } from '../core/dist
 
 const TICK_MS = 1000;
 const CHECK_MS = 3000;
+// If a phase ended more than this long ago, the laptop was asleep or the app was
+// frozen: stop the session instead of inventing the rounds that "happened".
+const OVERDUE_MS = 60000;
 
 export function createSession({ settings, now, getActiveWindow, onEvent, saveRound }) {
   let cfg = settings;
@@ -32,36 +35,48 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
     };
   }
 
-  async function record(startedAt, endedAt, completed) {
+  // Builds the round and resets the tracker synchronously; the save runs after,
+  // so callers change the timer before anything can interleave.
+  function record(startedAt, endedAt, completed, focusMs = endedAt - startedAt) {
     const round = {
       id: `${startedAt}-${Math.random().toString(36).slice(2, 8)}`,
       subject,
       mode: cfg.mode,
       startedAt,
       endedAt,
-      focusMs: Math.max(0, endedAt - startedAt),
+      focusMs: Math.max(0, focusMs),
       distractedMs: tracker.totalMs,
       completed,
       broken: isBroken(tracker),
     };
     tracker = createTracker();
-    try {
-      await saveRound(round);
-      emit('round-saved', round);
-    } catch (e) {
-      emit('error', { message: `Could not save round: ${e.message}` });
-    }
+    return Promise.resolve()
+      .then(() => saveRound(round))
+      .then(() => emit('round-saved', round))
+      .catch((e) => emit('error', { message: `Could not save round: ${e.message}` }));
   }
 
-  async function tick() {
-    let r = T.advance(timer, now());
+  function tick() {
+    const t = now();
+    const saves = [];
+    let r = T.advance(timer, t);
+    if (r.finished && t - r.finished.endedAt > OVERDUE_MS) {
+      const { phase, startedAt } = r.finished;
+      if (phase === 'focus') saves.push(record(startedAt, r.finished.endedAt, false));
+      tracker = createTracker();
+      timer = T.reset(timer);
+      emit('interrupted', { phase });
+      emit('tick', state());
+      return Promise.all(saves);
+    }
     while (r.finished) {
       timer = r.state;
-      if (r.finished.phase === 'focus') await record(r.finished.startedAt, r.finished.endedAt, true);
+      if (r.finished.phase === 'focus') saves.push(record(r.finished.startedAt, r.finished.endedAt, true));
       emit('phase-end', { finished: r.finished, next: timer.phase });
-      r = T.advance(timer, now());
+      r = T.advance(timer, t);
     }
     emit('tick', state());
+    return Promise.all(saves);
   }
 
   async function check() {
@@ -73,7 +88,7 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
     if (timer.phase !== 'focus' || !timer.running) return;
     const label = matchDistraction(win, cfg.distractions);
     const wasDistracted = Boolean(tracker.current);
-    const res = observe(tracker, label, now());
+    const res = observe(tracker, label, now(), 2 * CHECK_MS);
     tracker = res.tracker;
     if (res.newEpisode) {
       emit('distracted', { label, remainingMs: T.remainingMs(timer, now()), subject });
@@ -85,8 +100,12 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
   const tickId = setInterval(() => { tick(); }, TICK_MS);
   const checkId = setInterval(() => { check(); }, CHECK_MS);
 
-  async function endFocusEarly() {
-    if (timer.phase === 'focus') await record(timer.phaseStartedAt ?? now(), now(), false);
+  // Returns the save promise; the caller changes the timer before awaiting it.
+  function endFocusEarly() {
+    if (timer.phase !== 'focus') return Promise.resolve();
+    const t = now();
+    const focusMs = timer.phaseDurationMs - T.remainingMs(timer, t);
+    return record(t - focusMs, t, false, focusMs);
   }
 
   return {
@@ -98,30 +117,41 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
       timer = T.start(timer, now());
       emit('tick', state());
     },
-    pause() { timer = T.pause(timer, now()); emit('tick', state()); },
-    resume() { timer = T.resume(timer, now()); emit('tick', state()); },
+    pause() {
+      timer = T.pause(timer, now());
+      tracker = { ...tracker, lastAt: null };
+      emit('tick', state());
+    },
+    resume() {
+      timer = T.resume(timer, now());
+      tracker = { ...tracker, lastAt: null };
+      emit('tick', state());
+    },
     async skip() {
       if (timer.phase === 'idle') return;
       const wasFocus = timer.phase === 'focus';
-      await endFocusEarly();
+      const saving = endFocusEarly();
       const r = T.advance(T.skip(timer, now()), now());
       timer = r.state;
       if (r.finished) emit('phase-end', { finished: r.finished, next: timer.phase, skipped: true, wasFocus });
       emit('tick', state());
+      await saving;
     },
     async reset() {
-      await endFocusEarly();
+      const saving = endFocusEarly();
       tracker = createTracker();
       timer = T.reset(timer);
       emit('tick', state());
+      await saving;
     },
     async setMode(mode) {
       if (!cfg.modes[mode]) return;
-      await endFocusEarly();
+      const saving = endFocusEarly();
       cfg = { ...cfg, mode };
       tracker = createTracker();
       timer = T.createTimer(cfg.modes[mode]);
       emit('tick', state());
+      await saving;
     },
     // New settings apply now to distractions; mode lengths apply from the next idle start.
     applySettings(next) {
@@ -130,5 +160,6 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
       emit('tick', state());
     },
     stop() { clearInterval(tickId); clearInterval(checkId); },
+    _tickForTest: () => tick(),
   };
 }
