@@ -11,6 +11,8 @@ const CHECK_MS = 3000;
 const OVERDUE_MS = 60000;
 // Seen on screen this long in a round -> pre-ticked as covered.
 const PRETICK_MS = 60000;
+// A file opened this long before pressing Start still counts for the round.
+const CARRY_OPEN_MS = 10 * 60000;
 
 export function createSession({ settings, now, getActiveWindow, onEvent, saveRound, getSubjectItems = () => [] }) {
   let cfg = settings;
@@ -20,6 +22,7 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
   let checking = false;
   // What this focus round touched: files opened via Lock-In, and ms each file was on screen.
   let roundItems = freshRoundItems();
+  let idleOpened = []; // [{ id, at }] opened while no focus round was running
 
   function freshRoundItems() {
     return { opened: [], matchedMs: new Map(), lastId: null, lastAt: null };
@@ -143,7 +146,11 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
       subject = subj || 'OTHER';
       tracker = createTracker();
       roundItems = freshRoundItems();
-      timer = T.start(timer, now());
+      const t = now();
+      const mine = new Set(getSubjectItems(subject).map((i) => i.id));
+      roundItems.opened = idleOpened.filter((o) => t - o.at <= CARRY_OPEN_MS && mine.has(o.id)).map((o) => o.id);
+      idleOpened = [];
+      timer = T.start(timer, t);
       emit('tick', state());
     },
     pause() {
@@ -159,7 +166,11 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
       emit('tick', state());
     },
     noteOpened(itemId) {
-      if (timer.phase === 'focus' && !roundItems.opened.includes(itemId)) roundItems.opened.push(itemId);
+      if (timer.phase === 'focus') {
+        if (!roundItems.opened.includes(itemId)) roundItems.opened.push(itemId);
+      } else {
+        idleOpened = [...idleOpened.filter((o) => o.id !== itemId), { id: itemId, at: now() }];
+      }
     },
     async skip() {
       if (timer.phase === 'idle') return;

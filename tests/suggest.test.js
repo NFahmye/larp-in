@@ -111,3 +111,10 @@ test('one day reads naturally', () => {
   const progress = prog(items.slice(0, 5).map((i) => [i.id, { covered: true }]));
   expect(suggest({ ...base, items, progress, rounds: [round('AAA111', 1)] })[0].reason).toBe('Not studied for 1 day');
 });
+
+test('caught-up subject while others have work gets its own reason', () => {
+  const a = it('AAA111', 'Chapter 1');
+  const b = it('BBB222', 'Chapter 1');
+  const s = suggest({ ...base, items: [a, b], progress: prog([[a.id, { covered: true }]]), rounds: [round('BBB222', 0)] });
+  expect(s[1]).toMatchObject({ subject: 'AAA111', kind: 'caught-up', reason: 'All chapters covered. Revise, or pick another subject.' });
+});

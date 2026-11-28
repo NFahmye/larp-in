@@ -2,6 +2,7 @@
 import { daysUntil, nearestEventFor } from './events.js';
 
 const DAY = 86400000;
+const SUBJECT_DONE = 'All chapters covered. Revise, or pick another subject.';
 const CAUGHT_UP = "You're all caught up. Revise anything, or take the day.";
 
 function startOfDay(ms) {
@@ -85,5 +86,7 @@ export function suggest({ items, progress, events, rounds, nowMs }) {
 
   work.sort((a, b) => b.score - a.score || a.subject.localeCompare(b.subject));
   caughtUp.sort((a, b) => (a.last ?? -Infinity) - (b.last ?? -Infinity) || a.subject.localeCompare(b.subject));
-  return [...work, ...caughtUp.map(({ last, ...s }) => s)];
+  // With other subjects still to do, a finished subject gets its own wording.
+  const done = caughtUp.map(({ last, ...s }) => (work.length ? { ...s, reason: SUBJECT_DONE } : s));
+  return [...work, ...done];
 }

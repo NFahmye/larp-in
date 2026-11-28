@@ -231,12 +231,18 @@ $('dateForm').addEventListener('submit', async (e) => {
 let cover = null; // { subject, ids: string[], timer, startedAt, stopped }
 let pendingPrompt = null;
 
+// Interaction pauses the 10 s auto-save; the card then saves itself after
+// 30 s without further interaction, so a stray mouse pass never strands it.
+const IDLE_SAVE_MS = 30000;
 function stopCountdown() {
-  if (!cover || cover.stopped) return;
-  cover.stopped = true;
-  clearInterval(cover.timer);
-  $('coverFill').style.width = '0%';
-  $('coverActions').hidden = false;
+  if (!cover) return;
+  if (!cover.stopped) {
+    cover.stopped = true;
+    clearInterval(cover.timer);
+    $('coverFill').style.width = '0%';
+  }
+  clearTimeout(cover.idle);
+  cover.idle = setTimeout(() => saveCover(), IDLE_SAVE_MS);
 }
 
 async function saveCover() {
@@ -244,6 +250,7 @@ async function saveCover() {
   const c = cover;
   cover = null;
   clearInterval(c.timer);
+  clearTimeout(c.idle);
   $('cover').hidden = true;
   const ticked = [...$('coverList').querySelectorAll('input:checked')].map((i) => i.value);
   if (ticked.length) await api.setCovered(ticked, true);
@@ -253,6 +260,7 @@ async function saveCover() {
 function closeCover() {
   if (!cover) return;
   clearInterval(cover.timer);
+  clearTimeout(cover.idle);
   cover = null;
   $('cover').hidden = true;
 }
@@ -278,10 +286,10 @@ async function showCover(prompt) {
       el('input', { type: 'checkbox', value: it.id, checked: pre.has(it.id) }),
       el('span', {}, it.kind === 'prep' ? `Exam prep · ${it.name}` : it.name)));
   }
-  $('coverActions').hidden = true;
-  $('cover').hidden = false;
+  $('cover').hidden = false; // Save/Skip always shown: one tap either way
   const startedAt = Date.now();
-  cover = { subject: prompt.subject, startedAt, stopped: false, timer: null };
+  if (cover) { clearInterval(cover.timer); clearTimeout(cover.idle); }
+  cover = { subject: prompt.subject, startedAt, stopped: false, timer: null, idle: null };
   cover.timer = setInterval(() => {
     const left = Math.max(0, AUTO_SAVE_MS - (Date.now() - startedAt));
     $('coverFill').style.width = `${(left / AUTO_SAVE_MS) * 100}%`;

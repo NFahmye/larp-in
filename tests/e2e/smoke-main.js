@@ -103,6 +103,7 @@ try {
   await wait(106000);
   log('phase', await js(m, `document.body.dataset.phase`), 'visibility', await js(m, `document.visibilityState`), 'focused', m.isFocused(), 'visible', m.isVisible());
   log('cover visible', !(await hidden(m, 'cover')), 'items', await js(m, `[...document.querySelectorAll('#coverList label')].map(l => (l.querySelector('input').checked ? '[x] ' : '[ ] ') + l.textContent).join(', ')`));
+  log('skip visible during countdown', !(await hidden(m, 'coverActions')));
   await shot(m, '05-cover');
   await wait(11000);
   log('cover auto-saved', await hidden(m, 'cover'));

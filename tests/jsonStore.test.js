@@ -45,3 +45,25 @@ test('invalid shape treated as corrupt', async () => {
   expect(await createJsonStore(f, () => ({ items: {} }), isObj).load()).toEqual({ items: {} });
   expect(fs.readdirSync(path.dirname(f)).some((n) => n.endsWith('.bak'))).toBe(true);
 });
+
+test('locked corrupt file falls back to copy for backup', async () => {
+  const f = file();
+  fs.writeFileSync(f, '{x');
+  const realFs = await import('node:fs/promises');
+  const ops = { ...realFs, rename: async (a, b) => { if (String(b).endsWith('.bak')) throw Object.assign(new Error('locked'), { code: 'EPERM' }); return realFs.rename(a, b); } };
+  const s = createJsonStore(f, () => ({ items: {} }), isObj, ops);
+  expect(await s.load()).toEqual({ items: {} });
+  const bak = fs.readdirSync(path.dirname(f)).find((n) => n.endsWith('.bak'));
+  expect(fs.readFileSync(path.join(path.dirname(f), bak), 'utf8')).toBe('{x');
+});
+
+test('no backup possible: update refuses to overwrite', async () => {
+  const f = file();
+  fs.writeFileSync(f, '{x');
+  const realFs = await import('node:fs/promises');
+  const deny = async () => { throw Object.assign(new Error('locked'), { code: 'EPERM' }); };
+  const ops = { ...realFs, rename: async (a, b) => (String(b).endsWith('.bak') ? deny() : realFs.rename(a, b)), copyFile: deny };
+  const s = createJsonStore(f, () => ({ items: {} }), isObj, ops);
+  await expect(s.update(() => ({ items: { a: {} } }))).rejects.toThrow(/backup/i);
+  expect(fs.readFileSync(f, 'utf8')).toBe('{x');
+});

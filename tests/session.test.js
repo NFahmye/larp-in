@@ -250,9 +250,22 @@ test('per-round state cleared between rounds', async () => {
   s.stop();
 });
 
-test('noteOpened outside focus is ignored', async () => {
+
+test('file opened just before Start is pre-ticked', async () => {
+  const s = withItems();
+  s.noteOpened(ch(3).id); // idle: opened from the suggestion card first
+  await vi.advanceTimersByTimeAsync(20000);
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(2 * MIN + 1000);
+  expect(ofType('cover-prompt')[0].payload.pretick).toEqual([ch(3).id]);
+  s.stop();
+});
+
+test('stale or other-subject idle opens are not carried', async () => {
   const s = withItems();
   s.noteOpened(ch(3).id);
+  await vi.advanceTimersByTimeAsync(11 * MIN);
+  s.noteOpened('CMPF123/x/Chapter 1.pdf');
   s.start('MTCF114');
   await vi.advanceTimersByTimeAsync(2 * MIN + 1000);
   expect(ofType('cover-prompt')[0].payload.pretick).toEqual([]);
