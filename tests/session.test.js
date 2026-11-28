@@ -189,3 +189,72 @@ test('pause while distracted does not count paused time', async () => {
   expect(saved[0].broken).toBe(false);
   s.stop();
 });
+
+const ch = (n) => ({ id: `MTCF114 C/1 Lecture Notes/Chapter ${n}.pdf`, subject: 'MTCF114', kind: 'lecture', fileName: `Chapter ${n}.pdf`, path: '', autoName: `Chapter ${n}` });
+const withItems = () => { win = { title: 'Notepad', owner: { name: 'Notepad' } }; return make({ getSubjectItems: (s) => (s === 'MTCF114' ? [ch(3), ch(4)] : []) }); };
+
+test('cover prompt after completed round pre-ticks opened item', async () => {
+  const s = withItems();
+  s.start('MTCF114');
+  s.noteOpened(ch(4).id);
+  await vi.advanceTimersByTimeAsync(2 * MIN + 1000);
+  const c = ofType('cover-prompt');
+  expect(c).toHaveLength(1);
+  expect(c[0].payload).toMatchObject({ subject: 'MTCF114', pretick: [ch(4).id] });
+  s.stop();
+});
+
+test('window match for 60s pre-ticks item', async () => {
+  const s = withItems();
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(30000);
+  win = { title: 'Chapter 3.pdf - Adobe Acrobat', owner: { name: 'Adobe Acrobat' } };
+  await vi.advanceTimersByTimeAsync(66000);
+  win = { title: 'Notepad', owner: { name: 'Notepad' } };
+  await vi.advanceTimersByTimeAsync(2 * MIN - 96000 + 1000);
+  expect(ofType('cover-prompt')[0].payload.pretick).toEqual([ch(3).id]);
+  s.stop();
+});
+
+test('30s match does not pre-tick', async () => {
+  const s = withItems();
+  s.start('MTCF114');
+  win = { title: 'Chapter 3.pdf - Adobe Acrobat', owner: { name: 'Adobe Acrobat' } };
+  await vi.advanceTimersByTimeAsync(30000);
+  win = { title: 'Notepad', owner: { name: 'Notepad' } };
+  await vi.advanceTimersByTimeAsync(2 * MIN);
+  expect(ofType('cover-prompt')[0].payload.pretick).toEqual([]);
+  s.stop();
+});
+
+test('no cover prompt on skip', async () => {
+  const s = withItems();
+  s.start('MTCF114');
+  s.noteOpened(ch(3).id);
+  await vi.advanceTimersByTimeAsync(10000);
+  await s.skip();
+  expect(ofType('cover-prompt')).toHaveLength(0);
+  s.stop();
+});
+
+test('per-round state cleared between rounds', async () => {
+  const s = withItems();
+  s.start('MTCF114');
+  s.noteOpened(ch(3).id);
+  await vi.advanceTimersByTimeAsync(2 * MIN + 1000); // focus done
+  await vi.advanceTimersByTimeAsync(1 * MIN); // break done -> focus 2
+  await vi.advanceTimersByTimeAsync(2 * MIN); // focus 2 done
+  const c = ofType('cover-prompt');
+  expect(c).toHaveLength(2);
+  expect(c[1].payload.pretick).toEqual([]);
+  s.stop();
+});
+
+test('noteOpened outside focus is ignored', async () => {
+  const s = withItems();
+  s.noteOpened(ch(3).id);
+  s.start('MTCF114');
+  await vi.advanceTimersByTimeAsync(2 * MIN + 1000);
+  expect(ofType('cover-prompt')[0].payload.pretick).toEqual([]);
+  s.stop();
+});

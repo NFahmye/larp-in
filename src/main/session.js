@@ -2,19 +2,34 @@
 // during focus, and records each focus round.
 import * as T from '../core/timer.js';
 import { matchDistraction, createTracker, observe, isBroken } from '../core/distraction.js';
+import { matchItem } from '../core/titleMatch.js';
 
 const TICK_MS = 1000;
 const CHECK_MS = 3000;
 // If a phase ended more than this long ago, the laptop was asleep or the app was
 // frozen: stop the session instead of inventing the rounds that "happened".
 const OVERDUE_MS = 60000;
+// Seen on screen this long in a round -> pre-ticked as covered.
+const PRETICK_MS = 60000;
 
-export function createSession({ settings, now, getActiveWindow, onEvent, saveRound }) {
+export function createSession({ settings, now, getActiveWindow, onEvent, saveRound, getSubjectItems = () => [] }) {
   let cfg = settings;
   let timer = T.createTimer(cfg.modes[cfg.mode]);
   let tracker = createTracker();
   let subject = 'OTHER';
   let checking = false;
+  // What this focus round touched: files opened via Lock-In, and ms each file was on screen.
+  let roundItems = freshRoundItems();
+
+  function freshRoundItems() {
+    return { opened: [], matchedMs: new Map(), lastId: null, lastAt: null };
+  }
+
+  function pretick() {
+    const ids = [...roundItems.opened];
+    for (const [id, ms] of roundItems.matchedMs) if (ms >= PRETICK_MS && !ids.includes(id)) ids.push(id);
+    return ids;
+  }
 
   const emit = (type, payload) => {
     try { onEvent(type, payload); } catch { /* UI errors never stop the timer */ }
@@ -50,6 +65,7 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
       broken: isBroken(tracker),
     };
     tracker = createTracker();
+    roundItems = freshRoundItems();
     return Promise.resolve()
       .then(() => saveRound(round))
       .then(() => emit('round-saved', round))
@@ -71,7 +87,11 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
     }
     while (r.finished) {
       timer = r.state;
-      if (r.finished.phase === 'focus') saves.push(record(r.finished.startedAt, r.finished.endedAt, true));
+      if (r.finished.phase === 'focus') {
+        const ids = pretick();
+        saves.push(record(r.finished.startedAt, r.finished.endedAt, true));
+        emit('cover-prompt', { subject, endedAt: r.finished.endedAt, pretick: ids });
+      }
       emit('phase-end', { finished: r.finished, next: timer.phase });
       r = T.advance(timer, t);
     }
@@ -86,6 +106,14 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
     try { win = await getActiveWindow(); } catch { win = undefined; }
     checking = false;
     if (timer.phase !== 'focus' || !timer.running) return;
+    const t = now();
+    const itemId = matchItem(win?.title, getSubjectItems(subject));
+    if (roundItems.lastId && roundItems.lastAt !== null) {
+      const add = Math.min(2 * CHECK_MS, Math.max(0, t - roundItems.lastAt));
+      roundItems.matchedMs.set(roundItems.lastId, (roundItems.matchedMs.get(roundItems.lastId) ?? 0) + add);
+    }
+    roundItems.lastId = itemId;
+    roundItems.lastAt = t;
     const label = matchDistraction(win, cfg.distractions);
     const wasDistracted = Boolean(tracker.current);
     const res = observe(tracker, label, now(), 2 * CHECK_MS);
@@ -114,18 +142,24 @@ export function createSession({ settings, now, getActiveWindow, onEvent, saveRou
       if (timer.phase !== 'idle') return;
       subject = subj || 'OTHER';
       tracker = createTracker();
+      roundItems = freshRoundItems();
       timer = T.start(timer, now());
       emit('tick', state());
     },
     pause() {
       timer = T.pause(timer, now());
       tracker = { ...tracker, lastAt: null };
+      roundItems.lastAt = null;
       emit('tick', state());
     },
     resume() {
       timer = T.resume(timer, now());
       tracker = { ...tracker, lastAt: null };
+      roundItems.lastAt = null;
       emit('tick', state());
+    },
+    noteOpened(itemId) {
+      if (timer.phase === 'focus' && !roundItems.opened.includes(itemId)) roundItems.opened.push(itemId);
     },
     async skip() {
       if (timer.phase === 'idle') return;
