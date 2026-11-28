@@ -1,0 +1,85 @@
+/* Today tab and the "What did you cover?" card. Uses the calm palette from theme.css. */
+#today { display: flex; flex-direction: column; gap: 18px; }
+
+.today-empty {
+  background: var(--surface); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; line-height: 1.5; color: var(--muted);
+}
+
+/* Next up */
+.card-next {
+  background: rgba(107, 143, 179, 0.12); border: 1px solid rgba(107, 143, 179, 0.35);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.next-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--focus); font-weight: 600; }
+.next-subject { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.next-item { font-size: 19px; font-weight: 600; margin-top: 2px; line-height: 1.3; word-break: break-word; }
+.next-reason { font-size: 13px; color: var(--text); margin-top: 6px; opacity: 0.85; }
+.next-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.next-actions .btn.primary { background: var(--focus); border-color: var(--focus); }
+.btn.icon { padding: 9px 13px; }
+
+/* Blocks */
+.block { display: flex; flex-direction: column; gap: 8px; }
+.block h2 { margin: 0; }
+.block-head { display: flex; justify-content: space-between; align-items: baseline; }
+.muted { color: var(--muted); font-size: 13px; }
+
+/* Dates */
+.upcoming, #allDatesList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.upcoming li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.date-when { color: var(--focus); font-weight: 600; white-space: nowrap; }
+.all-dates summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 4px; }
+#allDatesList li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); padding: 2px 0; }
+.link.danger { color: var(--warn); text-decoration: none; }
+.date-form { display: flex; flex-direction: column; gap: 8px; background: var(--surface); padding: 12px; border-radius: var(--radius); }
+.date-form input[type="date"] {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%;
+}
+.date-form select, .date-form input[type="text"] { background: var(--bg); }
+.form-error { color: var(--warn); font-size: 12px; min-height: 14px; }
+.row-actions { display: flex; gap: 8px; }
+
+/* Progress */
+.subjects { display: flex; flex-direction: column; gap: 6px; }
+.subject-row {
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 6px 10px; align-items: center;
+  width: 100%; text-align: left; background: var(--surface); border: 0; border-radius: 12px; padding: 10px 12px; cursor: pointer;
+}
+.subject-row[aria-expanded="true"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.subject-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subject-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.subject-row .track { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.subject-row .fill { display: block; height: 100%; background: var(--break); border-radius: 99px; transition: width 0.4s ease; }
+
+.checklist {
+  background: var(--surface); border-radius: 0 0 12px 12px; margin-top: -6px; padding: 4px 12px 10px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.item { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }
+.item .item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item.done .item-name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--break); }
+.item .link { font-size: 12px; text-decoration: none; }
+.item input[type="checkbox"] { accent-color: var(--break); width: 16px; height: 16px; flex: none; }
+.item .bullet { width: 16px; text-align: center; color: var(--muted); flex: none; }
+.item .rename { flex: 1; padding: 4px 8px; font-size: 13px; }
+.sub-head { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-top: 8px; }
+
+/* Cover card */
+.cover {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 10;
+  background: var(--bg); border: 1px solid var(--break); border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(46, 52, 64, 0.18); padding: 14px 16px 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.cover[hidden] { display: none; }
+.cover-head { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+.cover-head strong { color: var(--break); }
+.cover-head span { color: var(--muted); font-size: 13px; }
+.cover-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.cover-item { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 13px; cursor: pointer; }
+.cover-item input { accent-color: var(--break); width: 16px; height: 16px; flex: none; }
+.cover-bar { height: 3px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.cover-fill { height: 100%; width: 100%; background: var(--break); }
+.cover-actions { display: flex; gap: 8px; }
+.cover-actions .btn.primary { background: var(--break); border-color: var(--break); }
+.cover-actions[hidden] { display: none; }

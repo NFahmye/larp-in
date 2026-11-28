@@ -15,14 +15,22 @@ const PHASE_NAME = { idle: 'Ready', focus: 'Focus', short: 'Short break', long: 
 const subjectName = (code) => subjects.find((s) => s.code === code)?.name ?? code;
 
 // ---------- tabs ----------
+function selectTab(name) {
+  document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === name)));
+  document.querySelectorAll('main > section').forEach((s) => { s.hidden = s.id !== name; });
+  if (name === 'stats') renderStats();
+  if (name === 'settings') fillSettings();
+  window.dispatchEvent(new CustomEvent('lockin:tab', { detail: name }));
+}
 document.querySelectorAll('nav button').forEach((b) => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    document.querySelectorAll('main section').forEach((s) => { s.hidden = s.id !== b.dataset.tab; });
-    if (b.dataset.tab === 'stats') renderStats();
-    if (b.dataset.tab === 'settings') fillSettings();
-  });
+  b.addEventListener('click', () => selectTab(b.dataset.tab));
 });
+// Shared with today.js
+window.lockinUI = {
+  selectTab,
+  state: () => lastState,
+  settings: () => settings,
+};
 
 // ---------- sound (soft two-note chime, no audio files) ----------
 function chime() {
@@ -58,6 +66,7 @@ function renderModeButtons(state) {
     b.disabled = locked;
   });
   $('subject').disabled = locked;
+  if (locked && state.subject && [...$('subject').options].some((o) => o.value === state.subject)) $('subject').value = state.subject;
 }
 
 async function showTip(kind) {

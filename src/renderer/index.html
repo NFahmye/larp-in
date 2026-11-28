@@ -6,16 +6,67 @@
   <title>Lock-In</title>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="today.css">
 </head>
 <body data-phase="idle">
   <nav role="tablist">
-    <button role="tab" data-tab="focus" aria-selected="true">Focus</button>
+    <button role="tab" data-tab="today" aria-selected="true">Today</button>
+    <button role="tab" data-tab="focus" aria-selected="false">Focus</button>
     <button role="tab" data-tab="stats" aria-selected="false">Stats</button>
     <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
   </nav>
 
   <main>
-    <section id="focus">
+    <section id="today">
+      <div class="today-empty" id="todayEmpty" hidden></div>
+
+      <div class="next card-next" id="nextCard">
+        <div class="next-kicker">Next up</div>
+        <div class="next-subject" id="nextSubject"></div>
+        <div class="next-item" id="nextItem"></div>
+        <div class="next-reason" id="nextReason"></div>
+        <div class="next-actions">
+          <button class="btn primary" id="nextStart">Start</button>
+          <button class="btn" id="nextOpen">Open file</button>
+          <button class="btn icon" id="nextOther" title="Another suggestion" aria-label="Another suggestion">↻</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head"><h2>Upcoming</h2><button class="link" id="addDateBtn">Add date</button></div>
+        <form class="date-form" id="dateForm" hidden>
+          <div class="row">
+            <select name="subject" aria-label="Subject"></select>
+            <select name="kind" aria-label="Kind">
+              <option value="test">Test</option>
+              <option value="exam">Exam</option>
+              <option value="assignment">Assignment</option>
+            </select>
+          </div>
+          <div class="row">
+            <input type="text" name="title" maxlength="60" placeholder="e.g. Test 3" aria-label="Title">
+            <input type="date" name="date" aria-label="Date">
+          </div>
+          <div class="form-error" id="dateError"></div>
+          <div class="row-actions">
+            <button class="btn primary" type="submit">Save</button>
+            <button class="btn" type="button" id="dateCancel">Cancel</button>
+          </div>
+        </form>
+        <ul class="upcoming" id="upcomingList"></ul>
+        <details class="all-dates" id="allDates" hidden>
+          <summary>All dates</summary>
+          <ul id="allDatesList"></ul>
+        </details>
+      </div>
+
+      <div class="block">
+        <h2>Progress</h2>
+        <div class="subjects" id="subjectList"></div>
+      </div>
+    </section>
+
+    <section id="focus" hidden>
       <div class="row">
         <select id="subject" aria-label="Subject"></select>
       </div>
@@ -101,6 +152,20 @@
     </section>
   </main>
 
+  <div class="cover" id="cover" hidden>
+    <div class="cover-head">
+      <strong>Round done ✓</strong>
+      <span>What did you cover?</span>
+    </div>
+    <div class="cover-list" id="coverList"></div>
+    <div class="cover-bar"><div class="cover-fill" id="coverFill"></div></div>
+    <div class="cover-actions" id="coverActions" hidden>
+      <button class="btn primary" id="coverSave">Save</button>
+      <button class="btn" id="coverSkip">Skip</button>
+    </div>
+  </div>
+
   <script src="app.js" type="module"></script>
+  <script src="today.js" type="module"></script>
 </body>
 </html>
